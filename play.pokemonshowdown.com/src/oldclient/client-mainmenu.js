@@ -1369,8 +1369,8 @@
 				// avoiding that decision for now because it requires either an ugly hack
 				// or an overhaul of BattleFormats.
 				this.open = Storage.prefs('openformats') || {
-					"S/V Singles": true, "S/V Doubles": true, "Unofficial Metagames": true, "National Dex": true, "Ladder Spotlight": true,
-					"Other Metagames": true,
+					"Featured Tiers": true, "S/V Singles": true, "S/V Doubles": true, "Unofficial Metagames": true, "National Dex": true,
+					"Ladder Spotlight": true, "Other Metagames": true,
 					// For AFD
 					"Random Meta of the Decade": true
 				};
@@ -1435,7 +1435,7 @@
 					if (!bufs[curBuf]) {
 						bufs[curBuf] = '';
 					}
-					var open = (this.open[curSection] || toID(this.search)) ? ' open' : '';
+					var open = (curSection === 'Featured Tiers' || this.open[curSection] || toID(this.search)) ? ' open' : '';
 					bufs[curBuf] += '<p><details' + open + ' section="' + curSection + '">';
 					bufs[curBuf] += '<summary><strong style="color: #579">';
 					bufs[curBuf] += BattleLog.escapeHTML(curSection) + '</strong></summary>';
