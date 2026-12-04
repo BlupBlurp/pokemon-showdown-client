@@ -801,7 +801,7 @@ abstract class BattleTypedSearch<T extends SearchType> {
 
 	protected formatType: 'doubles' | 'bdsp' | 'bdspdoubles' | 'rs' | 'frlg' | 'bw1' | 'letsgo' | 'metronome' | 'natdex' |
 		'nfe' | 'ssdlc1' | 'ssdlc1doubles' | 'predlc' | 'predlcdoubles' | 'svdlc1' | 'svdlc1doubles' | 'stadium' | 'lc' |
-		'champions' | 'championsdoubles' | 'natdexchampions' | 'legendsza' | null = null;
+		'champions' | 'championsdoubles' | 'natdexchampions' | null = null;
 	isDoubles = false;
 
 	/**
@@ -1092,7 +1092,6 @@ abstract class BattleTypedSearch<T extends SearchType> {
 		case 'champions': return 'champions';
 		case 'championsdoubles': return 'championsdoubles';
 		case 'natdexchampions': return 'natdexchampions';
-		case 'legendsza': return 'gen9legendsou';
 		default: return `gen${gen}`;
 		}
 	}
