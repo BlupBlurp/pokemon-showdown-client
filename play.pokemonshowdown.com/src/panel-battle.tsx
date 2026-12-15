@@ -8,21 +8,21 @@
 import preact from "../js/lib/preact";
 import {
 	PS, PSRoom, type RoomOptions, type RoomID, Config, type BattlePanelLayout,
-} from "./client-main";
-import { PSIcon, PSPanelWrapper, PSRoomPanel } from "./panels";
-import { ChatLog, ChatRoom, ChatTextEntry, ChatUserList } from "./panel-chat";
-import { FormatDropdown } from "./panel-mainmenu";
-import { Battle, type Pokemon, type ServerPokemon } from "./battle";
-import { BattleScene } from "./battle-animations";
-import { Dex, TL, toID, type ID } from "./battle-dex";
+} from "./client-main.ts";
+import { PSIcon, PSPanelWrapper, PSRoomPanel } from "./panels.tsx";
+import { ChatLog, ChatRoom, ChatTextEntry, ChatUserList } from "./panel-chat.tsx";
+import { FormatDropdown } from "./panel-mainmenu.tsx";
+import { Battle, type Pokemon, type ServerPokemon } from "./battle.ts";
+import { BattleScene } from "./battle-animations.ts";
+import { Dex, TL, toID, type ID } from "./battle-dex.ts";
 import {
 	BattleChoiceBuilder, type BattleRequestActivePokemon, type BattleRequestSideInfo,
 	type BattleRequest, type BattleMoveRequest, type BattleSwitchRequest, type BattleTeamRequest,
-} from "./battle-choices";
-import { BattleTextParser, type Args } from "./battle-text-parser";
-import { ModifiableValue } from "./battle-tooltips";
-import { Net } from "./client-connection";
-import { BattleLog } from "./battle-log";
+} from "./battle-choices.ts";
+import { BattleTextParser, type Args } from "./battle-text-parser.ts";
+import { ModifiableValue } from "./battle-tooltips.ts";
+import { Net } from "./client-connection.ts";
+import { BattleLog } from "./battle-log.ts";
 
 type BattleDesc = {
 	id: RoomID,
@@ -50,10 +50,6 @@ export class BattlesRoom extends PSRoom {
 	constructor(options: RoomOptions) {
 		super(options);
 		this.refresh();
-		// If graphics preference is set to use BW sprites
-		if (PS.prefs.bwgfx) {
-			Dex.loadSpriteData('bw');
-		}
 	}
 	setFormat(format: string) {
 		if (format === this.format) return this.refresh();
@@ -270,7 +266,7 @@ export class BattleRoom extends ChatRoom {
 		this.battle.addBatch(battleLines);
 		// delayed to after `battle.addBatch` because these can depend on battle state
 		for (const args of controlLines) this.handleLineAfterBattleUpdate(args);
-		if (PS.prefs.noanim || (this.rejoining && this.side)) {
+		if (PS.prefs.getBattleSpeed() === 'off' || (this.rejoining && this.side)) {
 			this.battle.seekTurn(Infinity);
 		}
 		if (this.side) this.rejoining = false;
@@ -666,6 +662,13 @@ class BattlePanel extends PSRoomPanel<BattleRoom> {
 		scene.tooltips.unlisten(scene.$frame);
 		scene.tooltips.listen(this.base!);
 		battle.subscribe(() => this.forceUpdate());
+		this.subscriptions.push(PS.prefs.subscribeAndRun(key => {
+			if (key && key !== 'battlespeed' && key !== 'noanim') return;
+			const speed = PS.prefs.getBattleSpeed();
+			battle.messageFadeTime = battle.isBlitz || speed === 'ultrafast' ? 40 : 300;
+			scene.updateAcceleration();
+			if (speed === 'off' && !battle.atQueueEnd) battle.seekTurn(Infinity);
+		}));
 		room.onRequest = request => (this as any).receiveRequest(request); // showdex compat
 		room.receiveBatch([]);
 		super.componentDidMount();

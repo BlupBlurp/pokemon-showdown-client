@@ -8,10 +8,10 @@
  */
 
 import preact from "../js/lib/preact";
-import { Dex, TL, toID, type ID } from "./battle-dex";
-import type { DexSearch, SearchRow, SearchType } from "./battle-dex-search";
-import { Config } from "./client-main";
-import { RelumiDiffHelper } from "./battle-relumi-diff";
+import { Dex, TL, toID, type ID } from "./battle-dex.ts";
+import type { DexSearch, SearchRow, SearchType } from "./battle-dex-search.ts";
+import { Config } from "./client-main.ts";
+import { RelumiDiffHelper } from "./battle-relumi-diff.ts";
 
 const RESULT_ROW_HEIGHT = 33;
 const RESULT_OVERSCAN_ROWS = 12;

@@ -5,14 +5,14 @@
  * @license AGPLv3
  */
 
-import { PS, PSRoom, type RoomOptions, type Team } from "./client-main";
-import { PSPanelWrapper, PSRoomPanel } from "./panels";
-import { TL, toID, type ID } from "./battle-dex";
-import { BattleLog } from "./battle-log";
-import { TeamEditor, type TeamEditorState } from "./battle-team-editor";
-import { Net, PSLoginServer } from "./client-connection";
-import { Teams } from "./battle-teams";
-import { CopyableURLBox } from "./panel-chat";
+import { PS, PSRoom, type RoomOptions, type Team } from "./client-main.ts";
+import { PSPanelWrapper, PSRoomPanel } from "./panels.tsx";
+import { TL, toID, type ID } from "./battle-dex.ts";
+import { BattleLog } from "./battle-log.ts";
+import { TeamEditor, type TeamEditorState } from "./battle-team-editor.tsx";
+import { Net, PSLoginServer } from "./client-connection.ts";
+import { Teams } from "./battle-teams.ts";
+import { CopyableURLBox } from "./panel-chat.tsx";
 
 class TeamRoom extends PSRoom {
 	/** Doesn't _literally_ always exist, but does in basically all code
@@ -374,7 +374,7 @@ class TeamPanel extends PSRoomPanel<TeamRoom> {
 			</div>
 			<TeamEditor
 				team={team} onChange={this.save} readOnly={!!team.teamid && !team.uploadedPackedTeam} resources={this.renderResources()}
-				narrow={room.width < 550}
+				width={room.width}
 				editorRef={(editor: TeamEditorState) => { room.editor = editor; }}
 			>
 				{!!(team.packedTeam && team.format.length > 4) && <p>
@@ -494,7 +494,7 @@ class ViewTeamPanel extends PSRoomPanel {
 			<p>{TL.label(TL`Format`)}<strong>{teamData.format}</strong></p>
 			<p>{TL.label(TL`Views`)}<strong>{teamData.views}</strong></p>
 			{team.key && <p><a class="button" href={`team-${team.key}`}>{TL`[Edit]`}</a></p>}
-			<TeamEditor team={team} readOnly></TeamEditor>
+			<TeamEditor team={team} readOnly width={room.width}></TeamEditor>
 		</div></PSPanelWrapper>;
 	}
 }

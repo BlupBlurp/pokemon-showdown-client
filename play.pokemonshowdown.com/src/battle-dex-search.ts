@@ -11,8 +11,8 @@
  * @license MIT
  */
 
-import { Dex, type ModdedDex, TL, toID, type ID } from "./battle-dex";
-import type { PSSearchResults } from "./battle-searchresults";
+import { Dex, type ModdedDex, TL, toID, type ID } from "./battle-dex.ts";
+import type { PSSearchResults } from "./battle-searchresults.tsx";
 
 export type SearchType = (
 	'pokemon' | 'type' | 'tier' | 'move' | 'item' | 'ability' | 'egggroup' | 'category' | 'article' | 'flag' | 'learnset'
@@ -1776,7 +1776,13 @@ class BattleAbilitySearch extends BattleTypedSearch<'ability'> {
 			let abilities: ID[] = [];
 			for (let i in this.getTable()) {
 				const ability = dex.abilities.get(i);
-				if (ability.isNonstandard) continue;
+				if (ability.isNonstandard) {
+					if ((isAAA && this.formatType?.includes('champions')) && ability.isNonstandard === 'Unobtainable') {
+						// Do nothing
+					} else {
+						continue;
+					}
+				}
 				if (ability.gen > dex.gen) continue;
 				abilities.push(ability.id);
 			}
@@ -2319,7 +2325,11 @@ class BattleMoveSearch extends BattleTypedSearch<'move'> {
 
 				const speciesTypes: string[] = [];
 				const moveTypes: string[] = [];
-				for (let i = dex.gen; i >= species.gen && i >= move.gen; i--) {
+				const isChampions = this.formatType?.includes('champions');
+				const minObtainableSpeciesGen = isChampions || this.formatType?.includes('bdsp') ||
+					(dex.gen === 9 && this.formatType !== 'natdex') ?
+					dex.gen : species.gen;
+				for (let i = dex.gen; i >= minObtainableSpeciesGen && i >= move.gen; i--) {
 					const genDex = Dex.forGen(i);
 					moveTypes.push(genDex.moves.get(move.name).type);
 
@@ -2327,10 +2337,12 @@ class BattleMoveSearch extends BattleTypedSearch<'move'> {
 					let baseSpecies = genDex.species.get(pokemon.changesFrom || pokemon.name);
 					if (!pokemon.battleOnly) speciesTypes.push(...pokemon.types);
 					let prevo = pokemon.prevo;
-					while (prevo) {
-						const prevoSpecies = genDex.species.get(prevo);
-						speciesTypes.push(...prevoSpecies.types);
-						prevo = prevoSpecies.prevo;
+					if (!isChampions) {
+						while (prevo) {
+							const prevoSpecies = genDex.species.get(prevo);
+							speciesTypes.push(...prevoSpecies.types);
+							prevo = prevoSpecies.prevo;
+						}
 					}
 					if (pokemon.battleOnly && typeof pokemon.battleOnly === 'string') {
 						species = dex.species.get(pokemon.battleOnly);
@@ -2338,7 +2350,7 @@ class BattleMoveSearch extends BattleTypedSearch<'move'> {
 					const excludedForme = (s: Dex.Species) => [
 						'Alola', 'Alola-Totem', 'Galar', 'Galar-Zen', 'Hisui', 'Paldea', 'Paldea-Combat', 'Paldea-Blaze', 'Paldea-Aqua',
 					].includes(s.forme);
-					if (baseSpecies.otherFormes && !['Wormadam', 'Urshifu'].includes(baseSpecies.baseSpecies)) {
+					if (!isChampions && baseSpecies.otherFormes && !['Wormadam', 'Urshifu'].includes(baseSpecies.baseSpecies)) {
 						if (!excludedForme(species)) speciesTypes.push(...baseSpecies.types);
 						for (const formeName of baseSpecies.otherFormes) {
 							const forme = dex.species.get(formeName);

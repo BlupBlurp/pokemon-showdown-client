@@ -9,16 +9,19 @@
  * @license AGPLv3
  */
 
-import { PSConnection, PSLoginServer } from './client-connection';
-import { PSModel, PSStreamModel } from './client-core';
-import type { PSRoomPanel, PSRouter } from './panels';
-import { ChatRoom } from './panel-chat';
-import type { MainMenuRoom } from './panel-mainmenu';
-import { Dex, TL, toID, type ID } from './battle-dex';
-import { BattleTextParser, type Args } from './battle-text-parser';
-import type { BattleRoom } from './panel-battle';
-import { Teams } from './battle-teams';
+import type { PasswordOrToken } from '../../api/src/user.ts';
+import { PSConnection, PSLoginServer } from './client-connection.ts';
+import { PSLoginPopup } from './login-popup.ts';
+import { PSModel, PSStreamModel } from './client-core.ts';
+import type { PSRoomPanel, PSRouter } from './panels.tsx';
+import { ChatRoom } from './panel-chat.tsx';
+import type { MainMenuRoom } from './panel-mainmenu.tsx';
+import { Dex, TL, toID, type ID } from './battle-dex.ts';
+import { BattleTextParser, type Args } from './battle-text-parser.ts';
+import type { BattleRoom } from './panel-battle.tsx';
+import { Teams } from './battle-teams.ts';
 import type preact from '../js/lib/preact';
+declare const gapi: any;
 
 export const VERTICAL_HEADER_WIDTH = 240;
 export const NARROW_MODE_HEADER_WIDTH = 280;
@@ -96,18 +99,12 @@ class PSPrefs extends PSStreamModel<string | null> {
 	 * The theme to use. "system" matches the theme of the system accessing the client.
 	 */
 	theme: 'light' | 'dark' | 'system' = 'dark';
-	/**
-	 * Disables animated GIFs, but keeps other animations enabled.
-	 * Workaround for a Chrome 64 bug with GIFs.
-	 * true - Disable GIFs, will be automatically re-enabled if you
-	 *   switch away from Chrome 64.
-	 * false - Enable GIFs all the time.
-	 * null - Enable GIFs only on Chrome 64.
-	 */
-	nogif: boolean | null = null;
 
 	/* Graphics Preferences */
 	noanim: boolean | null = null;
+	battlespeed: 'ultrafast' | 'off' | null = null;
+	/** Don't use GIFs in battles. */
+	nogif: boolean | null = null;
 	bwgfx: boolean | null = null;
 	nopastgens: boolean | null = null;
 	useupstreamsprites: boolean | null = null;
@@ -115,6 +112,7 @@ class PSPrefs extends PSStreamModel<string | null> {
 	relumiShowLearnsetMethods: boolean | null = null;
 
 	/* Chat Preferences */
+	formattextboxes: boolean | null = null;
 	inchatpm: boolean | null = null;
 	noselfhighlight: boolean | null = null;
 	temporarynotifications: boolean | null = null;
@@ -235,6 +233,13 @@ class PSPrefs extends PSStreamModel<string | null> {
 	 * Change a preference.
 	 */
 	set<T extends keyof PSPrefs>(key: T, value: PSPrefs[T] | null) {
+		const splitNoAnim = this.noanim && (key === 'battlespeed' || key === 'nogif');
+		if (splitNoAnim) {
+			delete this.storage.noanim;
+			this.noanim = null;
+			this.storage.battlespeed = this.battlespeed = 'off';
+			this.storage.nogif = this.nogif = true;
+		}
 		if (value === null) {
 			delete this.storage[key];
 			(this as any)[key] = PSPrefsDefaults[key];
@@ -244,6 +249,9 @@ class PSPrefs extends PSStreamModel<string | null> {
 		}
 		this.update(key);
 		this.save();
+	}
+	getBattleSpeed() {
+		return this.noanim ? 'off' : this.battlespeed;
 	}
 
 	load(newPrefs: object, noSave?: boolean) {
@@ -284,16 +292,6 @@ class PSPrefs extends PSStreamModel<string | null> {
 		delete newPrefs['blockPMs'];
 		delete newPrefs['blockChallenges'];
 		delete newPrefs['language'];
-
-		const isChrome64 = navigator.userAgent.includes(' Chrome/64.');
-		if (newPrefs['nogif'] !== undefined) {
-			if (!isChrome64) {
-				delete newPrefs['nogif'];
-			}
-		} else if (isChrome64) {
-			newPrefs['nogif'] = true;
-			PS.alert('Your version of Chrome has a bug that makes animated GIFs freeze games sometimes, so certain animations have been disabled. Only some people have the problem, so you can experiment and enable them in the Options menu setting "Disable GIFs for Chrome 64 bug".');
-		}
 
 		const colorSchemeQuerySupported = window.matchMedia?.('(prefers-color-scheme: dark)').media !== 'not all';
 		if (newPrefs['theme'] === 'system' && !colorSchemeQuerySupported) {
@@ -687,13 +685,21 @@ class PSUser extends PSStreamModel<PSLoginState | null> {
 	loggingIn: string | null = null;
 	initializing = true;
 	gapiLoaded = false;
+	usesTestclientPopup = Config.testclient && location.origin === 'http://localhost:8080';
+	unsupportedTestclientLogin = Config.testclient && !this.usesTestclientPopup &&
+		location.origin !== 'https://' + Config.routes.client;
 	nameRegExp: RegExp | null = null;
 	setName(fullName: string, named: boolean, avatar: string) {
 		const loggingIn = (!this.named && named);
 		const { name, group } = BattleTextParser.parseNameParts(fullName);
+		const userid = toID(name);
+		if (named && this.registered?.userid === userid && this.userid === userid && this.name !== name) {
+			this.registered.name = name;
+			void PSLoginServer.query('changeusername', { username: name });
+		}
 		this.name = name;
 		this.group = group;
-		this.userid = toID(name);
+		this.userid = userid;
 		this.named = named;
 		this.avatar = avatar;
 		this.away = fullName.endsWith('@!');
@@ -712,9 +718,11 @@ class PSUser extends PSStreamModel<PSLoginState | null> {
 		}
 		this.updateRegExp();
 	}
-	validateName(name: string): string {
-		// | , ; are not valid characters in names
-		name = name.replace(/[|,;]+/g, '');
+	validateName(name: string) {
+		if (/[,|;]/.test(name)) {
+			this.updateLogin({ error: TL`Usernames can't contain a comma (,), vertical bar (|), or semicolon (;).` });
+			return null;
+		}
 		const replaceList = {
 			'A': 'ＡⱯȺ', 'B': 'ＢƂƁɃ', 'C': 'ＣꜾȻ', 'D': 'ＤĐƋƊƉꝹ', 'E': 'ＥƐƎ', 'F': 'ＦƑꝻ', 'G': 'ＧꞠꝽꝾ', 'H': 'ＨĦⱧⱵꞍ', 'I': 'ＩƗ', 'J': 'ＪɈ', 'K': 'ＫꞢ', 'L': 'ＬꝆꞀ', 'M': 'ＭⱮƜ', 'N': 'ＮȠƝꞐꞤ', 'O': 'ＯǪǬØǾƆƟꝊꝌ', 'P': 'ＰƤⱣꝐꝒꝔ', 'Q': 'ＱꝖꝘɊ', 'R': 'ＲɌⱤꝚꞦꞂ', 'S': 'ＳẞꞨꞄ', 'T': 'ＴŦƬƮȾꞆ', 'U': 'ＵɄ', 'V': 'ＶƲꝞɅ', 'W': 'ＷⱲ', 'X': 'Ｘ', 'Y': 'ＹɎỾ', 'Z': 'ＺƵȤⱿⱫꝢ', 'a': 'ａąⱥɐ', 'b': 'ｂƀƃɓ', 'c': 'ｃȼꜿↄ', 'd': 'ｄđƌɖɗꝺ', 'e': 'ｅɇɛǝ', 'f': 'ｆḟƒꝼ', 'g': 'ｇɠꞡᵹꝿ', 'h': 'ｈħⱨⱶɥ', 'i': 'ｉɨı', 'j': 'ｊɉ', 'k': 'ｋƙⱪꝁꝃꝅꞣ', 'l': 'ｌſłƚɫⱡꝉꞁꝇ', 'm': 'ｍɱɯ', 'n': 'ｎƞɲŉꞑꞥ', 'o': 'ｏǫǭøǿɔꝋꝍɵ', 'p': 'ｐƥᵽꝑꝓꝕ', 'q': 'ｑɋꝗꝙ', 'r': 'ｒɍɽꝛꞧꞃ', 's': 'ｓꞩꞅẛ', 't': 'ｔŧƭʈⱦꞇ', 'u': 'ｕưừứữửựųṷṵʉ', 'v': 'ｖʋꝟʌ', 'w': 'ｗⱳ', 'x': 'ｘ', 'y': 'ｙɏỿ', 'z': 'ｚƶȥɀⱬꝣ', 'AA': 'Ꜳ', 'AE': 'ÆǼǢ', 'AO': 'Ꜵ', 'AU': 'Ꜷ', 'AV': 'ꜸꜺ', 'AY': 'Ꜽ', 'DZ': 'ǱǄ', 'Dz': 'ǲǅ', 'LJ': 'Ǉ', 'Lj': 'ǈ', 'NJ': 'Ǌ', 'Nj': 'ǋ', 'OI': 'Ƣ', 'OO': 'Ꝏ', 'OU': 'Ȣ', 'TZ': 'Ꜩ', 'VY': 'Ꝡ', 'aa': 'ꜳ', 'ae': 'æǽǣ', 'ao': 'ꜵ', 'au': 'ꜷ', 'av': 'ꜹꜻ', 'ay': 'ꜽ', 'dz': 'ǳǆ', 'hv': 'ƕ', 'lj': 'ǉ', 'nj': 'ǌ', 'oi': 'ƣ', 'ou': 'ȣ', 'oo': 'ꝏ', 'ss': 'ß', 'tz': 'ꜩ', 'vy': 'ꝡ',
 		};
@@ -738,8 +746,26 @@ class PSUser extends PSStreamModel<PSLoginState | null> {
 		}
 		return name.trim();
 	}
-	changeName(name: string) {
-		name = this.validateName(name);
+	openLoginPopup(requestedName?: string) {
+		const name = requestedName ? this.validateName(requestedName) : undefined;
+		if (name === null) return;
+		if (!this.challstr) {
+			PS.alert(TL`Error logging in.`);
+			return;
+		}
+		PSLoginPopup.open({
+			name,
+			serverid: PS.server.id,
+			getChallenge: () => this.challstr,
+			success: (assertion, username, registered) => {
+				this.registered = registered ? { name: username, userid: toID(username) } : null;
+				this.handleAssertion(username, assertion);
+			},
+		});
+	}
+	changeName(requestedName: string) {
+		const name = this.validateName(requestedName);
+		if (name === null) return;
 		const userid = toID(name);
 		if (!userid) {
 			this.updateLogin({ name, error: "Usernames must contain at least one letter." });
@@ -751,47 +777,47 @@ class PSUser extends PSStreamModel<PSLoginState | null> {
 			this.update({ success: true });
 			return;
 		}
-		this.loggingIn = name;
-		this.update(null);
-		PSLoginServer.rawQuery(
-			'getassertion', { userid, challstr: this.challstr }
-		).then(res => {
-			this.handleAssertion(name, res);
-			this.updateRegExp();
-		});
+		this.login(name);
 	}
-	changeNameWithPassword(name: string, password: string, special: PSLoginState = { needsPassword: true }) {
-		this.loggingIn = name;
-		if (!password && !special) {
-			this.updateLogin({
-				name,
-				error: "Password can't be empty.",
-				...special as any,
-			});
+	login(name: string, passwordOrToken?: PasswordOrToken) {
+		if (this.unsupportedTestclientLogin) {
+			this.updateLogin({});
+			return;
 		}
+		this.loggingIn = name;
 		this.update(null);
-		PSLoginServer.query(
-			'login', { name, pass: password, challstr: this.challstr }
-		).then(data => {
+		PSLoginServer.query('login', { name, challstr: this.challstr, ...passwordOrToken }).then(result => {
 			this.loggingIn = null;
-			if (data?.curuser?.loggedin) {
-				// success!
-				const username = data.curuser.username;
-				this.registered = { name: username, userid: toID(username) };
-				this.handleAssertion(name, data.assertion);
-			} else {
-				// wrong password
-				if (special.needsGoogle) {
-					try {
-						// @ts-expect-error gapi included dynamically
-						gapi.auth2.getAuthInstance().signOut();
-					} catch {}
+			if (result?.curuser?.loggedin) {
+				this.registered = { name: result.curuser.username, userid: result.curuser.userid };
+				if (result.actionerror) {
+					this.updateLogin({ error: result.actionerror });
+					return;
 				}
-				this.updateLogin({
-					name,
-					error: data?.error || 'Wrong password.',
-					...special as any,
-				});
+			}
+			switch (result?.status) {
+			case 'password-required':
+				this.updateLogin({ name, needsPassword: true });
+				return;
+			case 'google-required':
+				this.updateLogin({ name, needsGoogle: true });
+				return;
+			case 'guest': case 'signed-in':
+				if (result.status === 'guest') this.registered = null;
+				this.handleAssertion(name, result.assertion);
+				this.updateRegExp();
+				return;
+			}
+			const error = result?.actionerror || TL`Error logging in.`;
+			if (passwordOrToken && 'idToken' in passwordOrToken) {
+				try {
+					gapi.auth2.getAuthInstance().signOut();
+				} catch {}
+				this.updateLogin({ name, error, needsGoogle: true });
+			} else if (passwordOrToken) {
+				this.updateLogin({ name, error, needsPassword: true });
+			} else {
+				this.updateLogin({ error });
 			}
 		});
 	}
@@ -1434,6 +1460,10 @@ export class PSRoom extends PSStreamModel<Args | null> implements RoomOptions {
 			this.update(null);
 		},
 		'nick'(target, cmd, element) {
+			if (PS.user.usesTestclientPopup) {
+				PS.user.openLoginPopup(target || undefined);
+				return;
+			}
 			const noNameChange = PS.user.userid === toID(target);
 			if (!noNameChange) PS.join('login' as RoomID, { parentElem: element });
 			if (target) {
@@ -2354,11 +2384,14 @@ export const PS = new class extends PSModel {
 		super.update();
 	}
 	updateTranslatedText() {
+		this.resetBattles();
+		this.update();
+	}
+	resetBattles() {
 		for (const room of Object.values(this.rooms)) {
 			const battle = (room as BattleRoom | undefined)?.battle;
-			if (battle) battle.resetToCurrentTurn();
+			battle?.resetToCurrentTurn();
 		}
-		this.update();
 	}
 	receive(msg: string) {
 		msg = msg.endsWith('\n') ? msg.slice(0, -1) : msg;
@@ -3112,6 +3145,10 @@ export const PS = new class extends PSModel {
 	}
 	/** Focus a room, creating it if it doesn't already exist. */
 	join(roomid: RoomID, options?: Partial<RoomOptions> | null) {
+		if (roomid === 'login' && PS.user.usesTestclientPopup && !options?.args) {
+			PS.user.openLoginPopup();
+			return;
+		}
 		// popups are always reopened rather than focused
 		if (PS.rooms[roomid] && !PS.isPopup(PS.rooms[roomid])) {
 			this.focusRoom(roomid);
