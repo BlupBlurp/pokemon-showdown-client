@@ -13,13 +13,13 @@
  * @license MIT
  */
 
-import type { Battle } from './battle';
-import type { BattleScene } from './battle-animations';
-import { Dex, TL, toID, toRoomid, toUserid, type ID } from './battle-dex';
-import { Teams } from './battle-teams';
-import { BattleTextParser, type Args, type KWArgs } from './battle-text-parser';
-import { Net } from './client-connection'; // optional
-import { Config } from './client-main';
+import type { Battle } from './battle.ts';
+import type { BattleScene } from './battle-animations.ts';
+import { Dex, TL, toID, toRoomid, toUserid, type ID } from './battle-dex.ts';
+import { Teams } from './battle-teams.ts';
+import { BattleTextParser, type Args, type KWArgs } from './battle-text-parser.ts';
+import { Net } from './utils.ts';
+import { Config } from './client-main.ts';
 
 // Caja
 declare const html4: any;
@@ -1875,7 +1875,7 @@ export function eHTML(strings: TemplateStringsArray | string[], ...args: any) {
 	return buf;
 }
 
-if (window.Net) {
+if (window.PS) {
 	Net(`/config/colors.json?${Math.random()}`).get().then(response => {
 		const data = JSON.parse(response);
 		Object.assign(Config.customcolors, data);

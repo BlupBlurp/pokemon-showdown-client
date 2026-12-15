@@ -10,17 +10,17 @@
  */
 
 import preact from "../js/lib/preact";
-import type { Pokemon, ServerPokemon } from "./battle";
-import { Dex, PSUtils, TL, toID } from "./battle-dex";
-import type { Args } from "./battle-text-parser";
-import { BattleTooltips } from "./battle-tooltips";
-import { Net } from "./client-connection";
-import type { PSModel, PSStreamModel, PSSubscription } from "./client-core";
+import type { Pokemon, ServerPokemon } from "./battle.ts";
+import { Dex, PSUtils, TL, toID } from "./battle-dex.ts";
+import type { Args } from "./battle-text-parser.ts";
+import { BattleTooltips } from "./battle-tooltips.ts";
+import { Net } from "./client-connection.ts";
+import type { PSModel, PSStreamModel, PSSubscription } from "./client-core.ts";
 import {
 	NARROW_MODE_HEADER_WIDTH, PS, type PSRoom, type PSRoomFocusOptions, type RoomID, VERTICAL_HEADER_WIDTH,
-} from "./client-main";
-import type { ChatRoom } from "./panel-chat";
-import { PSHeader, PSMiniHeader } from "./panel-topbar";
+} from "./client-main.ts";
+import type { ChatRoom } from "./panel-chat.tsx";
+import { PSHeader, PSMiniHeader } from "./panel-topbar.tsx";
 
 export const EXTERNAL_REDIRECTS = /^(appeals?|rooms?suggestions?|suggestions?|adminrequests?|bugs?|bugreports?|rules?|faq|credits?|privacy|contact|dex|insecure|oldclient)$/;
 
@@ -389,7 +389,9 @@ export class PSView extends preact.Component {
 	/** mode where the tabbar is scrolled rather than always being there */
 	static narrowMode = false;
 	static cssScrollSnap = false;
-	static useContentEditable = !this.isIOS && !this.isAndroid;
+	static useContentEditable() {
+		return PS.prefs.formattextboxes ?? (!this.isIOS && !this.isAndroid);
+	}
 	static verticalHeaderWidth = VERTICAL_HEADER_WIDTH;
 	static scrollFrame: HTMLDivElement | null = null;
 	static scrollListeners: (() => void)[] = [];
@@ -1581,6 +1583,8 @@ Supported file types:
 		if (!room.parentElem || !source) {
 			return { maxWidth: maxWidth || 480 };
 		}
+		// -2 to exclude 1px border on each side
+		const widthLimit = typeof maxWidth === 'number' ? `min(${maxWidth - 2}px, 100% - 2px)` : undefined;
 		if (!room.width || !room.height) {
 			// dimensions unknown; render hidden at top-left so width/height can be grabbed
 			// next render will be able to calculate position
@@ -1590,7 +1594,7 @@ Supported file types:
 				margin: 0,
 				top: 0,
 				left: 0,
-				...(maxWidth ? { maxWidth: typeof maxWidth === 'number' ? maxWidth - 2 : maxWidth } : {}),
+				maxWidth: widthLimit,
 			};
 		}
 		// nonmodal popup: should be positioned near source element
@@ -1666,9 +1670,7 @@ Supported file types:
 
 		}
 
-		// -2 to exclude 1px border on each side
-		if (maxWidth) style.maxWidth = typeof maxWidth === 'number' ? maxWidth - 2 : maxWidth;
-
+		style.maxWidth = widthLimit;
 		return style;
 	}
 	renderPopup(room: PSRoom) {
@@ -1731,7 +1733,7 @@ export class ReconnectTimer extends preact.Component {
 
 export function PSIcon(
 	props: { pokemon: string | Pokemon | ServerPokemon | Dex.PokemonSet | null } |
-		{ item: string | null } | { type: string, b?: boolean, new?: boolean, tera?: boolean } |
+		{ item: string | null } | { type: string, b?: boolean, new?: boolean, tera?: boolean, hideAlt?: boolean } |
 		{ category: string } | { gender: string }
 ) {
 	if ('pokemon' in props) {
@@ -1748,7 +1750,8 @@ export function PSIcon(
 		}
 		const sanitizedType = typeName.replace(/\?/g, '%3f');
 		return <img
-			src={`${Dex.resourcePrefix}sprites/types/${sanitizedType}.png`} alt={TL.type[typeName] || typeName}
+			src={`${Dex.resourcePrefix}sprites/types/${sanitizedType}.png`}
+			alt={props.hideAlt ? '' : TL.type[typeName] || typeName}
 			height="14" width="32" class={`pixelated${props.b ? ' b' : ''}`} style="vertical-align:middle"
 		/>;
 	}

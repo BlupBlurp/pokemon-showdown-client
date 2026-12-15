@@ -5,11 +5,11 @@
  * @license AGPLv3
  */
 
-import { PS, type Team } from "./client-main";
-import { PSIcon, PSPanelWrapper, PSRoomPanel } from "./panels";
-import { Dex, TL, toID, type ID } from "./battle-dex";
-import { type FormatData } from "./battle-dex-data";
-import { Teams } from "./battle-teams";
+import { PS, type Team } from "./client-main.ts";
+import { PSIcon, PSPanelWrapper, PSRoomPanel } from "./panels.tsx";
+import { Dex, TL, toID, type ID } from "./battle-dex.ts";
+import { type FormatData } from "./battle-dex-data.ts";
+import { Teams } from "./battle-teams.ts";
 
 export class PSTeambuilder {
 	static exportPackedTeam(team: Team) {
@@ -531,7 +531,7 @@ class FormatDropdownPanel extends PSRoomPanel {
 						if (selectType === 'teambuilder' && !format.isTeambuilderFormat) return null;
 						return <li><button value={format.name} class={`option${curFormat === format.id ? ' cur' : ''}`}>
 							{format.name.startsWith('[Gen 9] National Dex') ? format.name :
-							format.name.replace('[Gen 8 ', '[').replace('[Gen 9] ', '').replace('[Gen 7 ', '[')}
+							format.name.replace('[Gen 8 ', '[').replace('[Gen 9] ', '').replace('[Gen 9 ', '[').replace('[Gen 7 ', '[')}
 							{format.section === 'No Format' && <em> {TL`(uncategorized)`}</em>}
 							<i class="star fa fa-star cur" data-cmd={`/unstar ${format.id}`}></i>
 						</button></li>;
@@ -545,7 +545,7 @@ class FormatDropdownPanel extends PSRoomPanel {
 							class={`option${curFormat === format.id ? ' cur' : ''}`}
 						>
 							{format.name.startsWith('[Gen 9] National Dex') ? format.name :
-							format.name.replace('[Gen 8 ', '[').replace('[Gen 9] ', '').replace('[Gen 7 ', '[')}
+							format.name.replace('[Gen 8 ', '[').replace('[Gen 9] ', '').replace('[Gen 9 ', '[').replace('[Gen 7 ', '[')}
 							{format.section === 'No Format' && <em> {TL`(uncategorized)`}</em>}
 							<i class="star fa fa-star-o" data-cmd={`/star ${format.id}`}></i>
 						</button></li>)}</ul>;

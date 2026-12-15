@@ -462,7 +462,6 @@
 		},
 		events: {
 			'change input[name=noanim]': 'setNoanim',
-			'change input[name=nogif]': 'setNogif',
 			'change input[name=bwgfx]': 'setBwgfx',
 			'change input[name=nopastgens]': 'setNopastgens',
 			'change select[name=useupstreamsprites]': 'setUseUpstreamSprites',
@@ -539,13 +538,10 @@
 			}
 			buf += '<p><label class="optlabel">Background: <button class="button" name="background">Change background</button></label></p>';
 			buf += '<p><label class="checkbox"><input type="checkbox" name="noanim"' + (Dex.prefs('noanim') ? ' checked' : '') + ' /> Disable animations</label></p>';
-			if (navigator.userAgent.includes(' Chrome/64.')) {
-				buf += '<p><label class="checkbox"><input type="checkbox" name="nogif"' + (Dex.prefs('nogif') ? ' checked' : '') + ' /> Disable GIFs for Chrome 64 bug</label></p>';
-			}
 			buf += '<p><label class="checkbox"><input type="checkbox" name="bwgfx"' + (Dex.prefs('bwgfx') ? ' checked' : '') + ' /> Use 2D sprites instead of 3D models</label></p>';
 			buf += '<p><label class="checkbox"><input type="checkbox" name="nopastgens"' + (Dex.prefs('nopastgens') ? ' checked' : '') + ' /> Use modern sprites for past generations</label></p>';
 			var useUpstreamSprites = !!Dex.prefs('useupstreamsprites');
-			buf += '<p><label class="optlabel">3D Sprite Source: <select name="useupstreamsprites" class="button"><option value="relumi"' + (!useUpstreamSprites ? ' selected="selected"' : '') + '>Relumi Custom</option><option value="upstream"' + (useUpstreamSprites ? ' selected="selected"' : '') + '>Upstream (Official)</option><option value="pokeapi" disabled>PokeAPI</option><option value="showdownplus" disabled>ShowdownPlus</option></select></label></p>';
+			buf += '<p><label class="optlabel">3D Sprite Source: <select name="useupstreamsprites" class="button"><option value="relumi"' + (!useUpstreamSprites ? ' selected="selected"' : '') + '>Relumi Custom</option><option value="upstream"' + (useUpstreamSprites ? ' selected="selected"' : '') + '>Upstream (Official)</option></select></label></p>';
 			buf += '<p><label class="checkbox"><input type="checkbox" name="relumiHighlightBalanceChangesTB"' + (Dex.prefs("relumiHighlightBalanceChangesTB") !== false ? " checked" : "") + ' /> Highlight Relumi balance changes in Teambuilder</label></p>';
 			buf += '<p><label class="checkbox"><input type="checkbox" name="relumiHighlightBalanceChangesBT"' + (Dex.prefs("relumiHighlightBalanceChangesBT") !== false ? " checked" : "") + ' /> Highlight Relumi balance changes in battle tooltips</label></p>';
 
@@ -625,11 +621,6 @@
 			var noanim = !!e.currentTarget.checked;
 			Storage.prefs('noanim', noanim);
 			Dex.loadSpriteData(noanim || Dex.prefs('bwgfx') ? 'bw' : 'xy');
-		},
-		setNogif: function (e) {
-			var nogif = !!e.currentTarget.checked;
-			Storage.prefs('nogif', nogif);
-			Dex.loadSpriteData(nogif || Dex.prefs('bwgfx') ? 'bw' : 'xy');
 		},
 		setTheme: function (e) {
 			var theme = e.currentTarget.value;

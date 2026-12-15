@@ -3,7 +3,6 @@ const {describe, it} = require('node:test');
 
 window = global;
 
-require('../play.pokemonshowdown.com/js/battle-dex-data.js');
 require('../play.pokemonshowdown.com/js/battle-dex.js');
 require('../play.pokemonshowdown.com/js/battle-scene-stub.js');
 // global.BattleText = require('../play.pokemonshowdown.com/data/text/en.js').BattleText;
@@ -67,6 +66,30 @@ describe('Battle', () => {
 		assert.equal(zoroark.terastallized, 'Ghost');
 		assert.equal(zoroark.teraType, 'Ghost');
 		assert.deepEqual(zoroark.getTypeList(), ['Ghost']);
+	});
+
+	it('stays caught up when resetting mid-turn after Volt Switch', () => {
+		const battle = new Battle({debug: true, log: [
+			'|start',
+			'|switch|p1a: Pikachu|Pikachu|100/100',
+			'|switch|p2a: Eevee|Eevee|100/100',
+			'|turn|1',
+			'|move|p1a: Pikachu|Volt Switch|p2a: Eevee',
+			'|-damage|p2a: Eevee|74/100',
+		]});
+		battle.pause();
+		battle.resetToCurrentTurn();
+		assert.equal(battle.p2.active[0].hp, 74);
+		assert.equal(battle.atQueueEnd, true);
+	});
+
+	it('keeps a finished battle ended when resetting with pending chat', () => {
+		const battle = new Battle({debug: true, log: ['|start', '|turn|1', '|win|Alice']});
+		battle.pause();
+		battle.addBatch(['|c| Alice|gg']);
+		assert.equal(battle.atQueueEnd, false);
+		battle.resetToCurrentTurn();
+		assert.equal(battle.ended, true);
 	});
 
 	it('preserves chat scrollback when changing viewpoint before catching up', () => {
