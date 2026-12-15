@@ -616,6 +616,11 @@ class BattleGraphicsOptions extends preact.Component<{ battleRoom?: BattleRoom |
 		PS.prefs.set('nopastgens', value === 'modern' || value === 'modernpixel');
 		PS.resetBattles();
 	};
+	setSpriteSource = (ev: Event) => {
+		const useUpstream = (ev.currentTarget as HTMLSelectElement).value === 'upstream';
+		PS.prefs.set('useupstreamsprites', useUpstream);
+		this.forceUpdate();
+	};
 	setBattleSpeed = (ev: Event) => {
 		const value = (ev.currentTarget as HTMLSelectElement).value;
 		PS.prefs.set('battlespeed', (value || null) as typeof PS.prefs.battlespeed);
@@ -672,6 +677,15 @@ class BattleGraphicsOptions extends preact.Component<{ battleRoom?: BattleRoom |
 					<option value="pixel">{TL`Match generation (pixel art only)`}</option>
 					<option value="modern">{TL`Always 3D models`}</option>
 					<option value="modernpixel">{TL`Always Gen 5 pixel art`}</option>
+				</select></label>
+			</p>
+			<p>
+				<label class="optlabel">{TL.label(TL`3D Sprite Source`)}<select
+					name="useupstreamsprites" class="select" onChange={this.setSpriteSource}
+					value={PS.prefs.useupstreamsprites ? 'upstream' : 'relumi'}
+				>
+					<option value="relumi">{TL`Relumi Custom`}</option>
+					<option value="upstream">{TL`Upstream (Official)`}</option>
 				</select></label>
 			</p>
 			<p>
@@ -761,11 +775,6 @@ class OptionsPanel extends PSRoomPanel {
 	setPMsTimestamp = (ev: Event) => {
 		const timestamp = (ev.currentTarget as HTMLSelectElement).value as TimestampOptions;
 		PS.prefs.set('timestamps', { ...PS.prefs.timestamps, pms: timestamp || undefined });
-	};
-	setSpriteSource = (ev: Event) => {
-		const useUpstream = (ev.currentTarget as HTMLSelectElement).value === 'upstream';
-		PS.prefs.set('useupstreamsprites', useUpstream);
-		this.forceUpdate();
 	};
 	setDefaultClient = (ev: Event) => {
 		const client = (ev.currentTarget as HTMLSelectElement).value;
@@ -909,17 +918,6 @@ class OptionsPanel extends PSRoomPanel {
 			<hr />
 			<h3>{TL`Battle graphics`}</h3>
 			<BattleGraphicsOptions />
-			<p>
-				<label class="optlabel">{TL.label(TL`3D Sprite Source`)}<select
-					name="useupstreamsprites" class="select" onChange={this.setSpriteSource}
-					value={PS.prefs.useupstreamsprites ? 'upstream' : 'relumi'}
-				>
-					<option value="relumi">{TL`Relumi Custom`}</option>
-					<option value="upstream">{TL`Upstream (Official)`}</option>
-					<option value="pokeapi" disabled>{TL`PokeAPI`}</option>
-					<option value="showdownplus" disabled>{TL`ShowdownPlus`}</option>
-				</select></label>
-			</p>
 			<p>
 				<label class="checkbox"><input
 					name="relumiHighlightBalanceChangesTB"

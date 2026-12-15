@@ -267,8 +267,6 @@ export const translations: TranslationCatalog = {
 	"3D Sprite Source": null,
 	"Relumi Custom": null,
 	"Upstream (Official)": null,
-	"PokeAPI": null,
-	"ShowdownPlus": null,
 
 	// #endregion Popups
 

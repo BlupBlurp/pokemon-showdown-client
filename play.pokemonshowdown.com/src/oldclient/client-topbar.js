@@ -541,7 +541,7 @@
 			buf += '<p><label class="checkbox"><input type="checkbox" name="bwgfx"' + (Dex.prefs('bwgfx') ? ' checked' : '') + ' /> Use 2D sprites instead of 3D models</label></p>';
 			buf += '<p><label class="checkbox"><input type="checkbox" name="nopastgens"' + (Dex.prefs('nopastgens') ? ' checked' : '') + ' /> Use modern sprites for past generations</label></p>';
 			var useUpstreamSprites = !!Dex.prefs('useupstreamsprites');
-			buf += '<p><label class="optlabel">3D Sprite Source: <select name="useupstreamsprites" class="button"><option value="relumi"' + (!useUpstreamSprites ? ' selected="selected"' : '') + '>Relumi Custom</option><option value="upstream"' + (useUpstreamSprites ? ' selected="selected"' : '') + '>Upstream (Official)</option><option value="pokeapi" disabled>PokeAPI</option><option value="showdownplus" disabled>ShowdownPlus</option></select></label></p>';
+			buf += '<p><label class="optlabel">3D Sprite Source: <select name="useupstreamsprites" class="button"><option value="relumi"' + (!useUpstreamSprites ? ' selected="selected"' : '') + '>Relumi Custom</option><option value="upstream"' + (useUpstreamSprites ? ' selected="selected"' : '') + '>Upstream (Official)</option></select></label></p>';
 			buf += '<p><label class="checkbox"><input type="checkbox" name="relumiHighlightBalanceChangesTB"' + (Dex.prefs("relumiHighlightBalanceChangesTB") !== false ? " checked" : "") + ' /> Highlight Relumi balance changes in Teambuilder</label></p>';
 			buf += '<p><label class="checkbox"><input type="checkbox" name="relumiHighlightBalanceChangesBT"' + (Dex.prefs("relumiHighlightBalanceChangesBT") !== false ? " checked" : "") + ' /> Highlight Relumi balance changes in battle tooltips</label></p>';
 
