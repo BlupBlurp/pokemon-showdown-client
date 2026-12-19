@@ -234,6 +234,7 @@ export class PSConnection {
 	private handleConnect() {
 		console.log(`\u2705 (CONNECTED${this.worker ? ' via worker' : ''})`);
 		this.lastMessageTimeBeforeReconnect = parseInt(PS.lastMessageTime) || 0;
+		PS.user.challstr = '';
 		this.connected = true;
 		PS.isOffline = false;
 		this.reconnectDelay = 1000;
@@ -417,13 +418,9 @@ export class PSStorage {
 			break;
 		case 't':
 			if (window.nodewebkit) return;
-			let oldTeams;
-			if (PS.teams.list.length) {
-				// Teams are still stored in the old location; merge them with the
-				// new teams.
-				oldTeams = PS.teams.list;
-			}
-			PS.teams.unpackAll(data.substr(1));
+			// Keep any teams still stored in the old location and their open URLs.
+			const hadLocalTeams = PS.teams.list.length;
+			PS.teams.unpackAll(data.substr(1), 'merge');
 			PS.teams.save = function () {
 				const packedTeams = PS.teams.packAll(PS.teams.list);
 				PSStorage.postCrossOriginMessage('T' + packedTeams);
@@ -437,8 +434,7 @@ export class PSStorage {
 				}
 				PS.teams.update('team');
 			};
-			if (oldTeams) {
-				PS.teams.list = PS.teams.list.concat(oldTeams);
+			if (hadLocalTeams) {
 				PS.teams.save();
 				localStorage.removeItem('showdown_teams');
 			}
