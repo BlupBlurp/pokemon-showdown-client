@@ -1017,10 +1017,6 @@ p.or:after {
 	background: #052f68;
 	color: #b3d2fc;
 }
-.fieldset {
-	border: 1px solid #888;
-	border-radius: 5px;
-}
 .challenge.outgoing .fieldset {
 	border-color: #217bf5;
 }
@@ -2077,13 +2073,14 @@ pre.textbox.textbox-empty[placeholder]:before {
 	height: 40px;
 	font: 10pt/100% Verdana, sans-serif;
 	position: relative;
-	padding:  6px 4px 0 4px;
+	padding:  0 4px 0 4px;
 }
 .movebutton small {
+	padding-top: 1px;
+	margin-bottom: -8px;
 	color: #777777;
 }
 .movebutton small.type {
-	padding-top: 3px;
 	float: left;
 	font-size: 8pt;
 }
